@@ -142,6 +142,9 @@ against a fresh PyAutoInsight checkout), `build_readme.py --check`,
 seed of Nautilus (`n_live=100`, numpy) on `gaussian_x3_blend` from PyAutoFit `main` and
 fails unless the exporter judges the row `accepted` against the committed reference.
 
+A worker may commit results on a branch and open a PR; the human's merge of that PR at
+`/prm` counts as the human reading and committing them. A job on RAL never commits results.
+
 After a change under `results/` or to the exporter, commit it, then regenerate
 `dashboard/summary.json` with `dashboard/records/` and commit them separately: the summary
 stamps the latest commit touching its producer paths, so it cannot sit in the same commit.
