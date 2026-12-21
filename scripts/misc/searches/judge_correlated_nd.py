@@ -54,7 +54,11 @@ def family_rows(root: Path = ROOT) -> list[tuple[str, dict]]:
     out = []
     for path in sorted((root / "results" / "searches").rglob("*.json")):
         payload = protocol.load_json(path)
-        if isinstance(payload, dict) and protocol.is_family_row(payload):
+        if (
+            isinstance(payload, dict)
+            and protocol.is_family_row(payload)
+            and not protocol.is_release_check(payload)
+        ):
             out.append((path.relative_to(root).as_posix(), payload))
     return out
 

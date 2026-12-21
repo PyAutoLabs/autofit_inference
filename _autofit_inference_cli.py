@@ -98,6 +98,7 @@ class InferenceCLI:
     settings: str | None
     results_root: Path | None = None
     wave: int = 1
+    release_check: bool = False
 
 
 def parse_config_name(config_name: str) -> tuple[str, str, str]:
@@ -168,6 +169,12 @@ def build_parser(default_config_name: str = "local_numpy_fp64") -> argparse.Argu
         help="1 = the wave-1 pilot (gaussian_x3@1; correlated_nd@1 for that family); "
         "2 = scored wave 2 (gaussian_x3@2, refused unless autofit is the pinned revision)",
     )
+    parser.add_argument(
+        "--release-check",
+        action="store_true",
+        help="run a wave-2 cell at the installed PyAutoFit instead of the wave pin; rows must "
+        "go under a --results-root outside results/searches/ and never feed a scored wave",
+    )
     return parser
 
 
@@ -183,6 +190,12 @@ def parse_inference_cli(
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         raise SystemExit(2) from exc
+    if args.release_check and args.wave != 2:
+        print(
+            f"ERROR: --release-check runs a wave-2 cell only, not wave {args.wave} (pass --wave 2)",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
     return InferenceCLI(
         config_name=args.config_name,
         where=where,
@@ -197,6 +210,7 @@ def parse_inference_cli(
         settings=args.settings,
         results_root=args.results_root,
         wave=int(args.wave),
+        release_check=bool(args.release_check),
     )
 
 
