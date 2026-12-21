@@ -400,6 +400,9 @@ def build(
                 # correlated_nd (B5c) is not exported until B5c-2, under its own protocol:
                 # never a gaussian_x3 record, and not listed among its exclusions either.
                 continue
+            if protocol.is_release_check(payload):
+                # A release check (--release-check) is never a scored record or exclusion.
+                continue
             finite(payload)
             if payload.get("schema_version") != 1:
                 raise ValueError("unsupported result schema_version")

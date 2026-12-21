@@ -47,6 +47,7 @@ def wave2_rows(root: Path = ROOT) -> list[tuple[str, dict]]:
             isinstance(payload, dict)
             and protocol.wave_of(payload) == wave2.WAVE
             and not protocol.is_family_row(payload)
+            and not protocol.is_release_check(payload)
         ):
             out.append((path.relative_to(root).as_posix(), payload))
     return out

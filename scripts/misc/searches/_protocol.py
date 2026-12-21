@@ -210,6 +210,12 @@ def is_family_row(row: dict) -> bool:
     return row.get("model") in FAMILY_PROTOCOL_IDS
 
 
+def is_release_check(row: dict) -> bool:
+    """A ``--release-check`` row: a wave-2 cell run at the installed PyAutoFit, never part
+    of a scored wave, catalogue, accounting or summary (``searches/_runner.py``)."""
+    return row.get("release_check") is True
+
+
 def protocol_id_for(model_type: str, wave: int) -> str | None:
     """The protocol a new row of ``model_type`` in ``wave`` is stamped with."""
     if model_type in FAMILY_PROTOCOL_IDS:

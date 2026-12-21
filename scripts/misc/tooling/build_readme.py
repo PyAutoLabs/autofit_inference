@@ -88,7 +88,7 @@ def _scan(root: Path, pattern: str) -> list[tuple[Path, dict]]:
             payload = json.loads(path.read_text())
         except (OSError, ValueError):
             continue
-        if isinstance(payload, dict):
+        if isinstance(payload, dict) and not protocol.is_release_check(payload):
             rows.append((path, payload))
     return rows
 

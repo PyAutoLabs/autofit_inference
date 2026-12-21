@@ -69,6 +69,16 @@ arguments — the Brain samplers faculty reads the cell from that call by AST
 rebuilt from, and `scripts/misc/reference/build_reference.py` pools the reference runs'
 `samples.csv` from it. Only the small result rows under `results/` are committed.
 
+## Release checks
+
+`--wave 2 --release-check` runs one wave-2 `gaussian_x3` cell at the installed PyAutoFit
+instead of the wave pin, so a new release can be compared with the scored wave. Every other
+wave-2 rule still applies (the menu, the deferrals, wave-2 seeding), and the row is judged
+under `gaussian_x3@2` against the committed reference. It must be given a `--results-root`
+outside `results/searches/`, e.g. `results/release_checks/pyautofit_<release>/`, and its row
+is stamped `release_check: true`: wave-2 admission, the catalogue, the accounting and the
+summary refuse or skip it, so it never feeds a scored wave. The wave-2 pin rule is unchanged.
+
 ## Who owns what
 
 - **This repo** executes runs and holds their small committed result rows.

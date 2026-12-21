@@ -530,6 +530,29 @@ def wave_refusal(wave: int, revisions: dict, pin: str) -> str | None:
     return None
 
 
+def release_check_refusal(cli, root: Path, model_type: str) -> str | None:
+    """Why a ``--release-check`` run may not start, or ``None``. A release check runs a
+    wave-2 gaussian_x3 cell at the installed PyAutoFit, so its row must never land where a
+    scored wave, the catalogue or the summary reads: ``<root>/results/searches``."""
+    if model_type != "gaussian_x3":
+        return f"--release-check runs gaussian_x3 cells only, not {model_type!r}"
+    if cli.results_root is None:
+        return (
+            "--release-check needs --results-root outside results/searches/ "
+            "(e.g. results/release_checks/pyautofit_<release>)"
+        )
+    scored = (Path(root) / "results" / "searches").resolve()
+    results_root = Path(cli.results_root).resolve()
+    # results_path() writes below <results root>/results/searches/: check both.
+    for path in (results_root, results_root / "results" / "searches"):
+        if path == scored or scored in path.parents:
+            return (
+                f"--release-check rows may not be written under {scored} "
+                f"(--results-root {cli.results_root}): a release check never feeds a scored wave"
+            )
+    return None
+
+
 def family_refusal(
     model_type: str, dataset: str, sampler: str, settings: str, wave: int
 ) -> str | None:
@@ -779,6 +802,11 @@ def run_search(
         )
         return 2
     settings = spec.settings[settings_name]
+    if cli.release_check:
+        refusal = release_check_refusal(cli, _ROOT, model_type)
+        if refusal:
+            print(f"ERROR: {refusal}", file=sys.stderr)
+            return 2
     wave = cli.wave
     family = model_type != "gaussian_x3"
     if family:
@@ -802,10 +830,17 @@ def run_search(
     env = set_backend_env(cli.backend, cli.precision, cli.cores, cli.compile_cache)
     if wave >= 2 and not family:
         # After the backend env: library_revisions imports autofit.
-        refusal = wave_refusal(wave, library_revisions(), wave2.PYAUTOFIT_PIN)
-        if refusal:
-            print(f"ERROR: {refusal}", file=sys.stderr)
-            return 2
+        revisions = library_revisions()
+        if cli.release_check:
+            print(
+                f"  [release check] autofit {revisions.get('autofit')!r} (installed; wave pin "
+                f"{wave2.PYAUTOFIT_PIN}): this row is a release check, not a scored wave-{wave} row"
+            )
+        else:
+            refusal = wave_refusal(wave, revisions, wave2.PYAUTOFIT_PIN)
+            if refusal:
+                print(f"ERROR: {refusal}", file=sys.stderr)
+                return 2
     if family and cli.where == "ral":
         # A correlated_nd run on RAL is a pilot row only at the pin (protocol correlated_nd
         # §7): refuse any other PyAutoFit before spending the run (local runs are free).
@@ -1088,6 +1123,8 @@ def run_search(
             "schema_version": SCHEMA_VERSION,
             "protocol_id": protocol.protocol_id_for(model_type, wave),
             "wave": wave,
+            # Only on a release check: every other row stays byte-identical.
+            **({"release_check": True} if cli.release_check else {}),
             "run_id": rid,
             "target": f"{dataset_class}/data_seed{data_seed}/seed{seed}",
             "pilot": wave == 1,

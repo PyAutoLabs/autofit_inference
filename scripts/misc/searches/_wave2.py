@@ -274,6 +274,8 @@ def cell_keys(timeouts: dict | None = None) -> set[tuple]:
 
 def admit(row: dict, timeouts: dict | None = None) -> str | None:
     """``None`` when ``row`` is a scored wave-2 run, else why it is refused."""
+    if row.get("release_check") is True:
+        return "a release check, never a scored wave-2 row"
     if row.get("pilot") is True or protocol.wave_of(row) != WAVE:
         return f"not a wave-{WAVE} row (wave {protocol.wave_of(row)}, pilot {row.get('pilot')})"
     if row.get("protocol_id") != PROTOCOL_ID:
