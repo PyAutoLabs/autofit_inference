@@ -1,0 +1,13 @@
+diff --git a/autofit/non_linear/search/mcmc/blackjax/nuts/search.py b/autofit/non_linear/search/mcmc/blackjax/nuts/search.py
+index e78f4dc99..40d1dacdc 100644
+--- a/autofit/non_linear/search/mcmc/blackjax/nuts/search.py
++++ b/autofit/non_linear/search/mcmc/blackjax/nuts/search.py
+@@ -670,7 +670,7 @@ def _log_likelihood_only(fitness: Fitness):
+ 
+     @jax.jit
+     def log_l(params):
+-        instance = fitness.model.instance_from_vector(vector=params, xp=jnp)
++        instance = fitness.model.instance_from_vector(vector=params, ignore_assertions=True, xp=jnp)
+         return fitness.analysis.log_likelihood_function(instance=instance)
+ 
+     return log_l

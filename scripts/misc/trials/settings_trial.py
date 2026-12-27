@@ -38,9 +38,15 @@ TRIAL_SETTINGS = {
 }
 
 
+#: Wave 2 deferred warm NUTS on the blend because of a crash. A trial may run it.
+UNDEFER = {"blackjax_nuts_warm"}
+
+
 def register(sampler: str, settings_name: str) -> None:
     """Allow ``settings_name`` for ``sampler`` in this process. A committed entry is left as
     it is, so the old setting of a paired trial is the wave-2 one by construction."""
+    if sampler in UNDEFER:
+        wave2.DEFERRED.pop(("gaussian_x3_blend", sampler), None)
     spec = SAMPLERS[sampler]
     if settings_name in spec.settings:
         return
@@ -51,7 +57,7 @@ def register(sampler: str, settings_name: str) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("sampler", choices=sorted(TRIAL_SETTINGS))
+    parser.add_argument("sampler", choices=sorted({*TRIAL_SETTINGS, *UNDEFER}))
     parser.add_argument("settings")
     parser.add_argument("seed", type=int)
     parser.add_argument("--data-seed", type=int, default=1)

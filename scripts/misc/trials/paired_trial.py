@@ -57,7 +57,7 @@ def judge(row: dict | None, offsets: dict | None) -> dict:
         "log_z_error": None if log_z is None else log_z - reference["log_evidence_normalised"],
         "likelihood_evals": row.get("likelihood_evals"),
         "sampling_wall_s": row.get("wall_s"),
-        "fit_wall_s": row.get("total_wall_s"),
+        "fit_wall_s": protocol.attempt_wall_s(row),
     }
 
 
@@ -82,19 +82,20 @@ def summarise(attempts: list[dict]) -> dict:
     }
 
 
-def report(root: Path, sampler: str, old: str, new: str, seeds: range, data_seed: int) -> dict:
+def report(root: Path, old: tuple, new: tuple, seeds: range, data_seed: int) -> dict:
+    """``old`` and ``new`` are ``(sampler, settings)``; the result is keyed ``sampler/settings``."""
     offsets = protocol.load_json(protocol.offsets_file(_ROOT))
     attempts = {
-        name: {
-            seed: judge(protocol.load_json(row_path(root, sampler, name, seed, data_seed)), offsets)
+        "/".join(cell): {
+            seed: judge(protocol.load_json(row_path(root, *cell, seed, data_seed)), offsets)
             for seed in seeds
         }
-        for name in (old, new)
+        for cell in (old, new)
     }
+    old, new = "/".join(old), "/".join(new)
     cells = {name: summarise(list(attempts[name].values())) for name in (old, new)}
     gain = cells[new]["accepted"] - cells[old]["accepted"]
     return {
-        "sampler": sampler,
         "dataset": DATASET,
         "data_seed": data_seed,
         "protocol_id": protocol.PROTOCOL_IDS[2],
@@ -116,20 +117,23 @@ def main(argv=None) -> int:
     parser.add_argument("new")
     parser.add_argument("first", type=int)
     parser.add_argument("last", type=int, help="one past the last seed")
+    parser.add_argument("--new-sampler", default=None, help="when NEW belongs to another search")
     parser.add_argument("--data-seed", type=int, default=1)
     parser.add_argument("--results-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args(argv)
     seeds = range(args.first, args.last)
+    old = (args.sampler, args.old)
+    new = (args.new_sampler or args.sampler, args.new)
     if args.action == "run":
         env = {**os.environ, "PYAUTO_SKIP_VISUALIZATION": "1"}
         for seed in seeds:
-            pair = (args.old, args.new) if seed % 2 == 0 else (args.new, args.old)
-            for settings in pair:
+            pair = (old, new) if seed % 2 == 0 else (new, old)
+            for cell in pair:
                 command = [
                     sys.executable,
                     str(Path(__file__).with_name("settings_trial.py")),
-                    *(args.sampler, settings, str(seed)),
+                    *(*cell, str(seed)),
                     *("--data-seed", str(args.data_seed)),
                     *("--results-root", str(args.results_root)),
                 ]
@@ -137,9 +141,9 @@ def main(argv=None) -> int:
                     command += ["--output-dir", str(args.output_dir)]
                 done = subprocess.run(command, env=env, capture_output=True, text=True)
                 line = [x for x in done.stdout.splitlines() if "verdict:" in x]
-                print(seed, settings, done.returncode, *line, flush=True)
+                print(seed, *cell, done.returncode, *line, flush=True)
         return 0
-    result = report(args.results_root, args.sampler, args.old, args.new, seeds, args.data_seed)
+    result = report(args.results_root, old, new, seeds, args.data_seed)
     path = args.results_root / "paired.json"
     path.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({k: result[k] for k in ("gain", "outcome", "settings")}, indent=2))
