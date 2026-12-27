@@ -35,6 +35,14 @@ TRIAL_SETTINGS = {
         },
         "warmup_20_samples_20": {"num_warmup": 20, "num_samples": 20},
     },
+    "smc": {
+        "hmc_particles_512_leapfrog_200_step_0.001": {
+            "num_particles": 512,
+            "kernel": "hmc",
+            "num_integration_steps": 200,
+            "step_size": 1.0e-3,
+        },
+    },
 }
 
 
