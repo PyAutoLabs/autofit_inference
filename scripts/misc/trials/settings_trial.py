@@ -7,6 +7,8 @@ references. This script only adds the named settings to the registry of its own 
 the wave-2 menu, its manifest and its submits are unchanged. Every row goes through
 ``--release-check``: it must be written outside ``results/searches/`` and is stamped
 ``release_check: true``, so a scored wave, the catalogue and the summary all skip it.
+
+``paired_trial.py`` calls this script for the old and the new setting on the same seeds.
 """
 
 import argparse
@@ -33,7 +35,6 @@ TRIAL_SETTINGS = {
         },
         "warmup_20_samples_20": {"num_warmup": 20, "num_samples": 20},
     },
-    "smc": {},
 }
 
 
