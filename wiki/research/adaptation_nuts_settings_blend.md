@@ -61,3 +61,33 @@ rejected. This asks for the card's gain of 5 from 8 seeds instead of 20, so it i
 
 **Limits.** Nautilus alone already passes 250 of 250 on this problem, so a warm start can show that NUTS works, not
 that it is worth using here. The result needs the repair, so it does not change the answer above.
+
+## Follow-up result: yes, once repaired and started from Nautilus
+
+| With the repair | Cold start | Started from Nautilus |
+|---|---:|---:|
+| Accepted | 0 of 8 | 8 of 8 |
+| Wilson 95 % interval | 0 to 32 % | 68 to 100 % |
+| Passed the convergence test | 0 of 8 | 0 of 8 |
+| R-hat (needs 1.01 or less) | 1.82 to 2.13 | 1.004 to 1.015 |
+| Smallest bulk effective sample size (needs 400) | 1.3 to 1.5 | 226 to 373 |
+| Diverging samples | 500 of 500 in every run | 0 |
+| Gradient evaluations while sampling, median | 11,436 | 5,954 |
+| Nautilus likelihood evaluations, median | none | 19,250 |
+| Whole fit, median | 4.1 s | 106 s, nearly all Nautilus |
+
+- **Cold NUTS fails completely.** It starts within 1 % of the prior medians, and every sample it draws diverges. Its residual
+  chi-squared stays near 101,500; the reference has 65. The separated problem has no ordering and never crashed, and
+  cold NUTS is 0 of 250 there too. So the ordering of the components is not the only reason it fails.
+- **Warm NUTS gives the right posterior but too few samples.** No run reached 400 effective samples. Acceptance and
+  convergence are separate tests in the protocol, so a run can be accepted and still be too short.
+- **It is not worth using here.** The cost is a Nautilus fit plus 4 s, and Nautilus alone passes 250 of 250. This shows
+  that the sampler works from a good start, not that it saves anything.
+
+**How it ran.** 11:32 to 11:48 UTC on a busy shared machine, plots off, seeds 100 to 107. The first attempt was stopped
+within seconds because the commit of this plan had failed. No run had finished, and it was restarted after the commit.
+
+**Not covered.** A start from something cheaper than Nautilus, longer warm runs, other realisations.
+
+Rows, summary and counters: [2026-12-27_blackjax_nuts_repaired](../../results/settings_trials/2026-12-27_blackjax_nuts_repaired). Their `pyautofit_commit` is `4a08ecce0`, which does
+not show the repair.

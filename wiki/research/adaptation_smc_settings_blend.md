@@ -44,3 +44,32 @@ the pilot's ln Z was 3 to 38 nat too low in runs whose posterior passed.
 
 **Limits.** The step size was tuned on this problem in the pilot, so the result may not carry to another problem. One
 realisation, one machine, shared with other work.
+
+## Result: yes
+
+The HMC setting was accepted on 14 of 15 seeds and the default on 0 of 15. The gain is 14, and the rule asked for 5.
+Only 15 of the 20 planned seeds were run. The other five could not have changed the answer: the gain would still be at
+least 9.
+
+| | Default | HMC setting |
+|---|---:|---:|
+| Accepted | 0 of 15 | 14 of 15 |
+| Wilson 95 % interval | 0 to 20 % | 70 to 99 % |
+| Gradient evaluations, median | 20 thousand | 15.9 million |
+| Whole fit, median | 11.5 s | 46.3 s |
+| Whole-fit time per accepted answer | none accepted | 49.6 s |
+
+- **The cost is about 775 times more gradient evaluations** but only 4 times the wall time, because this likelihood is
+  very cheap. On an expensive likelihood the extra evaluations would dominate.
+- **It can still fail badly.** Seed 105 ended with every particle at one wrong point, as the default does.
+- **Do not use its ln Z.** Among the 14 accepted runs, SMC's own ln Z runs from 121 to 139 nat; the reference is
+  138.9. The protocol does not judge SMC on ln Z. If it did, most of these runs would fail.
+
+**How it ran.** 12:05 to 12:41 UTC, about 15 minutes of running and the rest waiting for another agent's quiet windows.
+It was stopped at a seed boundary because the shift was ending, not because of the results. Seed 115 had just started;
+its killed row was deleted and the seed is not counted. Wall times are from a busy shared machine with plots off.
+
+**Not covered.** Which of the four changed values matters most. Other realisations or problems. A step size chosen
+without a pilot on the same problem. SMC exposes no convergence test, so every row is `not_assessed` for convergence.
+
+Rows, summary and counters: [2026-12-27_smc](../../results/settings_trials/2026-12-27_smc).
