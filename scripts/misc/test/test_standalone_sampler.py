@@ -6,7 +6,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from searches import _protocol as protocol
 from tooling import build_catalogue
+from trials import standalone_blend as blend
 from trials import standalone_sampler as trial
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -50,3 +52,48 @@ def test_trial_rows_are_never_read_as_results(tmp_path):
         target.write_text(json.dumps(row))
     assert build_catalogue.scan_rows(tmp_path) == []
     assert build_catalogue.scan_wave2_rows(tmp_path) == []
+
+
+def test_blend_model_matches_the_committed_map():
+    target = blend.Blend(-math.inf)
+    reference = protocol.load_json(protocol.reference_file(ROOT, blend.DATASET, "numpy", 1))
+    assert list(blend.KEYS) == reference["map"]["keys"]
+    vector = np.asarray(reference["map"]["vector"])
+    value = target.log_likelihood(vector)[0]
+    assert value == pytest.approx(reference["map"]["log_likelihood"], abs=1e-8)
+    assert blend.from_flat(blend.to_flat(vector)) == pytest.approx(vector, rel=1e-12)
+    swapped = vector[[3, 4, 5, 0, 1, 2, 6, 7, 8, 9]]
+    assert target.log_likelihood(swapped)[0] == -math.inf
+    free = blend.Blend(-math.inf, ordered=False)
+    assert free.log_likelihood(swapped)[0] == pytest.approx(value, abs=1e-8)
+    assert target.evaluations == 2
+
+
+def test_blend_rows_use_the_committed_judge():
+    """The reference's own posterior is accepted; a wrong ln Z or a crash is not."""
+    reference = protocol.load_json(protocol.reference_file(ROOT, blend.DATASET, "numpy", 1))
+    offset = {"offset": -protocol.LN_3_FACTORIAL, "validated": True}
+    row = {
+        "release_check": True,
+        "schema_version": 1,
+        "protocol_id": protocol.PROTOCOL_IDS[2],
+        "wave": 2,
+        "sampler": "ultranest",
+        "task": "evidence",
+        "model": "gaussian_x3",
+        "dataset": blend.DATASET,
+        "data_seed": 1,
+        "backend": "numpy",
+        "assertion_mechanism": "raise_resample",
+        "status": "complete",
+        "completed": True,
+        "likelihood_evals": 1,
+        "log_evidence": reference["log_evidence_normalised"] - protocol.LN_3_FACTORIAL,
+        **{k: reference[k] for k in ("posterior_relabelled", "modes", "ppc_chi2")},
+    }
+    assert blend.judge(row, offset)["accepted"]
+    assert blend.judge(row, offset)["log_z_error"] == pytest.approx(0.0, abs=1e-9)
+    assert not blend.judge({**row, "log_evidence": row["log_evidence"] + 1.1}, offset)["accepted"]
+    assert not blend.judge(row, {"offset": None, "validated": False})["accepted"]
+    assert not blend.judge({**row, "status": "failed: x", "completed": False}, offset)["accepted"]
+    assert not blend.judge(None, offset)["accepted"]
