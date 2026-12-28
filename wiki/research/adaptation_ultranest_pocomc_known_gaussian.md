@@ -73,3 +73,22 @@ defaults, or use through PyAutoFit.
 
 Rows and summaries: [2026-12-28_known_gaussian](../../results/sampler_trials/2026-12-28_known_gaussian). To check the exact
 answer again: `python scripts/misc/trials/standalone_sampler.py check`.
+
+## A fault in pocoMC: ln Z is too high if the prior forbids part of the space
+
+Found by reading pocoMC 1.2.6 during this trial, then tested after both results above were in. This was not a planned
+experiment and it does not change them, because the prior here forbids nothing.
+
+`Sampler._compute_evidence` draws from the trained network, drops the draws which the prior forbids, and then divides by the
+number it *kept* instead of the number it *drew*. ln Z then comes out too high by ln(drawn / kept).
+
+The test has two parameters which must be in order, and an exact ln Z. Error in ln Z:
+
+| Forbidden half is in | Seed 1 | Seed 2 | ln(drawn / kept) |
+|---|---:|---:|---:|
+| the prior | +0.044 +/- 0.001 | +0.068 +/- 0.002 | 0.041, 0.064 |
+| the likelihood, as minus infinity | -0.000 +/- 0.003 | -0.005 +/- 0.002 | 0, 0 |
+
+**What to do.** Put a forbidden region in the likelihood, as [the blend trial](adaptation_pocomc_blend.md) does. The error
+is small here because the network learns the edge well. It grows with the share of draws that fall outside. Not reported to
+pocoMC's authors. Script: `scripts/misc/trials/pocomc_forbidden_prior.py`.
