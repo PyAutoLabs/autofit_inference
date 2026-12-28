@@ -42,3 +42,34 @@ error each sampler claims.
 
 **Limits.** One easy problem: one peak, 5 parameters, no curved shapes. Passing shows that the package works as we call it.
 It does not show that it is good on our real problems. Wall times are from a busy shared machine and are not evidence.
+
+## Result: yes for both
+
+Both samplers were right on all 10 seeds.
+
+| | UltraNest | pocoMC |
+|---|---:|---:|
+| Right (ln Z and medians) | 10 of 10 | 10 of 10 |
+| ln Z error, mean | -0.02 nat | -0.002 nat |
+| ln Z scatter (standard deviation) | 0.17 nat | 0.007 nat |
+| Largest ln Z error | 0.38 nat | 0.02 nat |
+| ln Z error the sampler claims, median | 0.25 nat | 0.007 nat |
+| Largest median error | 0.07 sigma | 0.04 sigma |
+| Posterior width against the exact width | 0.95 to 1.07 | 0.96 to 1.02 |
+| Likelihood evaluations, median | 17.5 thousand | 43.1 thousand |
+
+- **Every run would also pass a much stricter ln Z test**, within 0.4 nat for UltraNest and 0.02 nat for pocoMC.
+- **UltraNest is cheaper here.** It needed 2.5 times fewer likelihood evaluations.
+- **pocoMC's ln Z is far more precise here.** This is the kind of problem that suits it: its network can copy a Gaussian
+  almost perfectly, and its ln Z then comes from drawing from that copy. Do not expect this on a harder shape.
+- **The claimed errors are about the right size.** UltraNest's are a little cautious. One pocoMC run of 10 (seed 105) was
+  off by 2.4 times its claimed error.
+
+**How it ran.** 11:11 to 11:57 UTC, mostly waiting for a free core. pocoMC spends most of its time training its network,
+so a cheap likelihood like this one hides its real cost. No run failed and none was repeated.
+
+**Not covered.** More than one peak, curved shapes, more parameters, a prior with a forbidden region, any setting but the
+defaults, or use through PyAutoFit.
+
+Rows and summaries: [2026-12-28_known_gaussian](../../results/sampler_trials/2026-12-28_known_gaussian). To check the exact
+answer again: `python scripts/misc/trials/standalone_sampler.py check`.
