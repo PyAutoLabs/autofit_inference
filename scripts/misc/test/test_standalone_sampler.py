@@ -96,4 +96,10 @@ def test_blend_rows_use_the_committed_judge():
     assert not blend.judge({**row, "log_evidence": row["log_evidence"] + 1.1}, offset)["accepted"]
     assert not blend.judge(row, {"offset": None, "validated": False})["accepted"]
     assert not blend.judge({**row, "status": "failed: x", "completed": False}, offset)["accepted"]
-    assert not blend.judge(None, offset)["accepted"]
+    assert blend.judge(None, offset)["verdict"] == "open"
+    assert [blend.outcome(*n) for n in ((9, 1), (3, 0), (8, 2), (4, 5))] == [
+        "yes",
+        "unclear",
+        "unclear",
+        "no",
+    ]

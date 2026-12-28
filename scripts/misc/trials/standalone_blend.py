@@ -114,15 +114,6 @@ def run_ultranest(target: Blend, seed: int, **settings) -> dict:
         lambda cube: from_flat(FLAT_LOWER + cube * (FLAT_UPPER - FLAT_LOWER)),
         vectorized=True,
     )
-    slice_steps = settings.pop("slice_steps", None)
-    if slice_steps:
-        from ultranest import popstepsampler
-
-        sampler.stepsampler = popstepsampler.PopulationSimpleSliceSampler(
-            popsize=SLICE_CHAINS,
-            nsteps=slice_steps,
-            generate_direction=popstepsampler.generate_mixture_random_direction,
-        )
     result = sampler.run(show_status=False, viz_callback=False, **settings)
     weighted = result["weighted_samples"]
     return {
@@ -155,7 +146,6 @@ def run_pocomc(target: Blend, seed: int, **settings) -> dict:
     return {
         "log_evidence": float(log_z),
         "log_evidence_error": float(error),
-        "log_evidence_smc": float(sampler.particles.get("logz", -1)),
         "evaluations_reported": int(sampler.calls),
         "matrix": np.asarray(samples),
         "weights": np.asarray(weights),
@@ -163,18 +153,10 @@ def run_pocomc(target: Blend, seed: int, **settings) -> dict:
     }
 
 
-#: Chains moved together by UltraNest's vectorised slice sampler.
-SLICE_CHAINS = 100
-
 RUNNERS = {"ultranest": run_ultranest, "pocomc": run_pocomc}
 
 #: Named settings. ``default`` is the package's own, unchanged.
-#: ``slice_N``: UltraNest's slice sampler with N steps per new point, which the package itself
-#: advises when drawing from its region becomes inefficient.
-SETTINGS = {
-    "ultranest": {"default": {}} | {f"slice_{n}": {"slice_steps": n} for n in (20, 40, 80)},
-    "pocomc": {"default": {}},
-}
+SETTINGS = {"ultranest": {"default": {}}, "pocomc": {"default": {}}}
 
 
 def summary_statistics(target: Blend, matrix, weights, log_l, seed: int) -> dict:
@@ -271,7 +253,7 @@ def measure_offset(sampler: str, root: Path, seed: int = 0) -> int:
 def judge(row: dict | None, offset: dict) -> dict:
     """One attempt against the committed judge and reference."""
     if row is None:
-        return {"accepted": False, "failed": ["no row"]}
+        return {"accepted": False, "verdict": "open", "failed": ["no row"]}
     reference = protocol.load_json(
         protocol.reference_file(_ROOT, DATASET, row["backend"], row["data_seed"])
     )
@@ -291,13 +273,20 @@ def judge(row: dict | None, offset: dict) -> dict:
     }
 
 
+def outcome(accepted: int, rejected: int) -> str:
+    """The card's rule for 10 seeds, of which some may still be open."""
+    return "yes" if accepted >= 9 else "no" if rejected >= 5 else "unclear"
+
+
 def report(sampler: str, settings: str, root: Path, seeds=SEEDS) -> dict:
-    offset = protocol.load_json(offset_path(root, sampler))
+    unmeasured = {"offset": None, "validated": False}  # then ln Z is not judged
+    offset = protocol.load_json(offset_path(root, sampler)) or unmeasured
     attempts = {
         seed: judge(protocol.load_json(row_path(root, sampler, settings, seed)), offset)
         for seed in seeds
     }
     accepted = sum(a["accepted"] for a in attempts.values())
+    rejected = sum(a["verdict"] == "rejected" for a in attempts.values())
     errors = [a["log_z_error"] for a in attempts.values() if a.get("log_z_error") is not None]
     evaluations = [a["likelihood_evals"] for a in attempts.values() if "likelihood_evals" in a]
     return {
@@ -309,8 +298,10 @@ def report(sampler: str, settings: str, root: Path, seeds=SEEDS) -> dict:
         "offset": offset["offset"],
         "seeds": list(seeds),
         "accepted": accepted,
-        "outcome": known.outcome(accepted),
-        "wilson_95": protocol.wilson_interval(accepted, len(attempts)),
+        "rejected": rejected,
+        # Seeds that are open or not judged leave the outcome unclear.
+        "outcome": outcome(accepted, rejected),
+        "wilson_95": protocol.wilson_interval(accepted, accepted + rejected),
         "log_z_error_mean": statistics.mean(errors) if errors else None,
         "log_z_error_sd": statistics.stdev(errors) if len(errors) > 1 else None,
         "log_z_error_largest": max(map(abs, errors)) if errors else None,
