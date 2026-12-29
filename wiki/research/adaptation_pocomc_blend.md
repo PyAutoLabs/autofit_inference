@@ -35,63 +35,68 @@ is unclear, unless 5 have already been rejected. Another session can finish the 
 **Limits.** One realisation, one setting, 10 parameters, one peak. Most of the wall time is pocoMC training its network,
 on a shared machine, so wall times are not evidence.
 
-## Result: unclear, because only 3 of the 10 seeds were run
+## Result (2026-12-29): unclear, because the ln 6 check failed
 
-**The ln 6 check was not done.** The plan asks for it to be measured, and no core was free for it before the shift
-ended. A first try during the pilot was cut off after 4 minutes, before it gave a number. So the committed judge cannot
-rule on ln Z yet, and these three seeds are not counted as accepted. The table takes ln 6 as exact, which is what a
-likelihood of minus infinity should give.
+The rule needs the ln 6 cost of the centre order to be measured. It was measured once, and the measurement failed. So the
+committed judge does not rule on any seed: 0 accepted, 0 rejected, 10 without a verdict. Five of the ten seeds were run.
 
-| Seed | ln Z error, taking the ln 6 as exact | Claimed ln Z error | Likelihood evaluations |
-|---|---:|---:|---:|
-| 200 | +0.12 nat | 0.05 nat | 163 thousand |
-| 201 | +0.02 nat | 0.10 nat | 210 thousand |
-| 202 | -0.13 nat | 0.17 nat | 190 thousand |
+| Seed | ln Z error, *if* the ln 6 is exact | Claimed ln Z error | Likelihood evaluations | Run on |
+|---|---:|---:|---:|---|
+| 200 | +0.12 nat | 0.05 nat | 163 thousand | 2026-12-28 |
+| 201 | +0.02 nat | 0.10 nat | 210 thousand | 2026-12-28 |
+| 202 | -0.13 nat | 0.17 nat | 190 thousand | 2026-12-28 |
+| 203 | +0.04 nat | 0.07 nat | 170 thousand | 2026-12-29 |
+| 204 | +0.06 nat | 0.06 nat | 217 thousand | 2026-12-29 |
+| 205 to 209 | open | | | not reached |
 
-- **Nothing has gone wrong yet.** The medians are within 0.05 reference sigma and the widths within 3 % on every
-  parameter, and each run found the one peak. If the ln 6 is taken as exact, all three runs pass every criterion of the
-  committed judge. The pilot did too.
-- **Three seeds say little about reliability.** Three passes out of three still allow a true success rate as low as 44 %
-  (Wilson 95 % interval).
+- **The rest of each run looks right.** The medians are within 0.06 reference sigma, the widths within 5 % of the
+  reference, and each run found the one peak. With an exact ln 6 all five would pass every criterion. That is an
+  assumption here, not a measurement, so they are not counted as accepted.
 - **It is not cheap.** The median is 190 thousand likelihood evaluations. In the committed scored runs, Nautilus with 100
-  live points passed on 50 of 50 seeds of this same realisation with a median of 19 thousand. So even if pocoMC proves
-  reliable, Nautilus gets the same answer here for about 10 times fewer evaluations.
+  live points passed on 50 of 50 seeds of this same realisation with a median of 19 thousand, about 10 times fewer.
 
-**How it ran.** 12:20 to 12:50 UTC, seeds 200 to 202 in order, stopped at the planned 30 minutes. No run failed.
+## A finding of its own: pocoMC got the near-constant likelihood wrong
 
-**To finish it.** Measure the offset, run seeds 203 to 209, then report:
+The check gives pocoMC a likelihood that is 1 almost everywhere, once with the centre order and once without. A
+likelihood of minus infinity in the forbidden volume leaves exactly 1/6 of the prior, so ln Z should fall by 1.79 nat.
 
-```bash
-python scripts/misc/trials/standalone_blend.py offset pocomc --results-root results/sampler_trials/2026-12-28_blend
-python scripts/misc/trials/standalone_blend.py run pocomc 203 --results-root results/sampler_trials/2026-12-28_blend
-python scripts/misc/trials/standalone_blend.py report pocomc --results-root results/sampler_trials/2026-12-28_blend
-```
+| Seed 0 | ln Z found | Claimed error | ln Z expected |
+|---|---:|---:|---:|
+| Without the centre order | -0.04 nat | 0.02 nat | 0.00 nat |
+| With the centre order | **+0.50 nat** | **1.58 nat** | -1.79 nat |
+| Difference | +0.55 nat | | -1.79 nat |
 
-The `log_evidence_smc` number in these three rows is an intermediate value inside pocoMC, not an ln Z estimate. Ignore it.
+An ln Z above 0 is impossible here, because the likelihood is never above 1. So +0.55 is an error, not another way of
+counting the forbidden volume.
 
-**UltraNest on the same problem was not tested.** There is no card and no deciding run. In one pilot at its defaults
-(seed 900) it had not finished after 10 minutes, and it was stopped. The package warned that drawing from its region had
-become inefficient and advised a step sampler. That is the setting to try first.
+**What could explain it. None of these was tested.**
 
-## 2026-12-29: the ln 6 measurement failed
+- One unlucky run. It claims an error of 1.58 nat on itself, so it is 1.5 of its own errors from the right answer. pocoMC
+  averages weighted draws from its network, and one draw with a huge weight can do this.
+- A hard case. The allowed region is a wedge with sharp edges that fills the whole prior, and the network must copy it. On
+  the real problem the peak sits well inside the allowed region.
+- A fault in our script. I read it and found none. The prior is the full box, the forbidden points get minus infinity, and
+  pocoMC keeps those draws in its average. The same code without the order is right to 0.04 nat. Reading is not a test.
 
-Committed before seeds 203 to 209 were finished. The rule above is not changed.
+The blend seeds agree with the reference to between 0.02 and 0.13 nat. That does not show that the check was a fluke, and
+the failed check does not show that the blend seeds are wrong.
 
-The measurement ran once, to the end, as planned (seed 0, 6 minutes). It gave a difference of +0.55 nat. The two values
-the committed window allows are 0 and -1.79 nat, each to within 0.1. So it matches neither, and it is not validated.
+## How it ran
 
-The run with the centre order claims an error of 1.58 nat on its own ln Z. The run without it claims 0.02 nat and is right.
-So this is a noisy answer, not a different way of counting.
+- **2026-12-28.** 12:20 to 12:50 UTC, seeds 200 to 202, stopped at the planned 30 minutes. A first try at the ln 6 check
+  was cut off after 4 minutes, before it gave a number.
+- **2026-12-29.** 15:24 to 16:06 UTC, the ln 6 check and then seeds 203 and 204. No run failed.
+- **Stopped early (written 15:46 UTC, while seed 204 was running).** The ln 6 check had failed, so by the committed rule
+  the outcome could only be unclear or no. Seed 204 was the last one run, and the time went to UltraNest. Seeds 205 to 209
+  are open, not rejected. The check was not repeated with other seeds to replace the failed one.
+- **Time.** Seed 203 took 14 minutes on the busy machine, not 9. Seed 204 was paused for 8 minutes in the middle, waiting
+  for a core, so its wall time is not usable. Its evaluations are not affected.
 
-**What this means under the rule.** The plan says that ln Z then cannot be judged and the outcome is unclear. That holds
-whatever seeds 203 to 209 give, unless 5 seeds are rejected for another reason. The measurement is not repeated with other
-seeds until one passes. The seeds are still run, because the card asks for all 10 and they show how pocoMC behaves.
+**To settle it.** More of these seeds cannot turn this card into a yes. A new card is needed, with an ln 6 check that
+pocoMC can do and that is fixed beforehand. One idea is a peak with a known ln Z inside the allowed region.
 
-**Time.** Seed 203 took 14 minutes on the busy machine, not 9. This shift cuts every command at 15 minutes. A seed cut
-that way is the shift's limit and not a pocoMC failure, so it is open and has no row. Written while seed 204 was running.
+The `log_evidence_smc` number in the rows of seeds 200 to 202 is an intermediate value inside pocoMC, not an ln Z
+estimate. Ignore it.
 
-**Stopped early (2026-12-29, 15:46 UTC, while seed 204 was running).** The ln 6 check failed, so by the committed rule the
-outcome can only be unclear or no. Seed 204 is the last one run, and the time goes to
-UltraNest. Seeds 205 to 209 are not reached: they are open, not rejected.
-
-Rows: [2026-12-28_blend](../../results/sampler_trials/2026-12-28_blend).
+Rows: [2026-12-28_blend](../../results/sampler_trials/2026-12-28_blend). UltraNest on the same problem has
+[its own note](adaptation_ultranest_blend.md).
