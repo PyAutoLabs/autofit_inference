@@ -5,6 +5,8 @@
     python scripts/misc/trials/standalone_blend.py run ultranest 200 --results-root results/sampler_trials/<name>
     python scripts/misc/trials/standalone_blend.py report ultranest --results-root results/sampler_trials/<name>
 
+``--settings`` picks a named entry of ``SETTINGS``. Each one needs its own ``offset``.
+
 The model, priors and likelihood are written again here in plain numpy so that the script
 needs no PyAuto library; ``check`` compares them with the committed MAP reference and
 checks the reference ln Z by importance sampling around that MAP. The ordered-centre
@@ -104,8 +106,11 @@ class Blend:
         return np.where(self.allowed(theta), values, self.forbidden) if self.ordered else values
 
 
-def run_ultranest(target: Blend, seed: int, **settings) -> dict:
+def run_ultranest(target: Blend, seed: int, slice_steps: int = 0, **settings) -> dict:
+    """``slice_steps`` above 0 replaces region sampling by UltraNest's slice step sampler, with
+    that many steps per new point and the direction its documentation recommends."""
     import ultranest
+    from ultranest import stepsampler
 
     np.random.seed(seed)
     sampler = ultranest.ReactiveNestedSampler(
@@ -114,6 +119,11 @@ def run_ultranest(target: Blend, seed: int, **settings) -> dict:
         lambda cube: from_flat(FLAT_LOWER + cube * (FLAT_UPPER - FLAT_LOWER)),
         vectorized=True,
     )
+    if slice_steps:
+        sampler.stepsampler = stepsampler.SliceSampler(
+            nsteps=slice_steps,
+            generate_direction=stepsampler.generate_mixture_random_direction,
+        )
     result = sampler.run(show_status=False, viz_callback=False, **settings)
     weighted = result["weighted_samples"]
     return {
@@ -156,7 +166,14 @@ def run_pocomc(target: Blend, seed: int, **settings) -> dict:
 RUNNERS = {"ultranest": run_ultranest, "pocomc": run_pocomc}
 
 #: Named settings. ``default`` is the package's own, unchanged.
-SETTINGS = {"ultranest": {"default": {}}, "pocomc": {"default": {}}}
+SETTINGS = {
+    "ultranest": {
+        "default": {},
+        # 2, 4 and 8 steps per parameter.
+        **{f"slice_{n}": {"slice_steps": n} for n in (20, 40, 80)},
+    },
+    "pocomc": {"default": {}},
+}
 
 
 def summary_statistics(target: Blend, matrix, weights, log_l, seed: int) -> dict:
@@ -177,8 +194,9 @@ def row_path(root: Path, sampler: str, settings: str, seed: int) -> Path:
     return Path(root) / sampler / settings / f"seed{seed}.json"
 
 
-def offset_path(root: Path, sampler: str) -> Path:
-    return Path(root) / sampler / "offset.json"
+def offset_path(root: Path, sampler: str, settings: str = "default") -> Path:
+    folder = Path(root) / sampler
+    return (folder if settings == "default" else folder / settings) / "offset.json"
 
 
 def run(sampler: str, settings: str, seed: int, root: Path) -> int:
@@ -225,12 +243,12 @@ def run(sampler: str, settings: str, seed: int, root: Path) -> int:
     return 0
 
 
-def measure_offset(sampler: str, root: Path, seed: int = 0) -> int:
+def measure_offset(sampler: str, settings: str, root: Path, seed: int = 0) -> int:
     """ln Z of the near-constant likelihood with and without the centre order."""
     runs = {}
     for label, ordered in (("assert", True), ("exch", False)):
         target = Blend(FORBIDDEN[sampler], ordered=ordered, constant=True)
-        result = RUNNERS[sampler](target, seed)
+        result = RUNNERS[sampler](target, seed, **SETTINGS[sampler][settings])
         runs[label] = {k: v for k, v in result.items() if isinstance(v, (int, float, bool))}
     difference = runs["assert"]["log_evidence"] - runs["exch"]["log_evidence"]
     window = protocol.THRESHOLDS["offset_window_nat"]
@@ -238,12 +256,13 @@ def measure_offset(sampler: str, root: Path, seed: int = 0) -> int:
     record = {
         "offset": match[0] if match else None,
         "validated": bool(match),
+        "settings_name": settings,
         "difference": difference,
         "seed": seed,
         "runs": runs,
         "versions": known.versions(),
     }
-    path = offset_path(root, sampler)
+    path = offset_path(root, sampler, settings)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=2) + "\n")
     print(sampler, json.dumps(record))
@@ -280,7 +299,7 @@ def outcome(accepted: int, rejected: int) -> str:
 
 def report(sampler: str, settings: str, root: Path, seeds=SEEDS) -> dict:
     unmeasured = {"offset": None, "validated": False}  # then ln Z is not judged
-    offset = protocol.load_json(offset_path(root, sampler)) or unmeasured
+    offset = protocol.load_json(offset_path(root, sampler, settings)) or unmeasured
     attempts = {
         seed: judge(protocol.load_json(row_path(root, sampler, settings, seed)), offset)
         for seed in seeds
@@ -378,15 +397,14 @@ def main(argv=None) -> int:
         action.add_argument("sampler", choices=sorted(RUNNERS))
         if name == "run":
             action.add_argument("seed", type=int)
-        if name != "offset":
-            action.add_argument("--settings", default="default")
+        action.add_argument("--settings", default="default")
         action.add_argument("--results-root", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.action == "check":
         print(json.dumps(check(), indent=2))
         return 0
     if args.action == "offset":
-        return measure_offset(args.sampler, args.results_root)
+        return measure_offset(args.sampler, args.settings, args.results_root)
     if args.action == "run":
         return run(args.sampler, args.settings, args.seed, args.results_root)
     summary = report(args.sampler, args.settings, args.results_root)

@@ -103,3 +103,16 @@ def test_blend_rows_use_the_committed_judge():
         "unclear",
         "no",
     ]
+
+
+def test_each_blend_setting_has_its_own_offset(tmp_path):
+    """An offset measured for one setting never judges the rows of another."""
+    default, stepping = (
+        blend.offset_path(tmp_path, "ultranest", name) for name in ("default", "slice_20")
+    )
+    assert default == tmp_path / "ultranest" / "offset.json"
+    default.parent.mkdir(parents=True)
+    default.write_text(json.dumps({"offset": 0.0, "validated": True}))
+    assert blend.report("ultranest", "default", tmp_path)["offset"] == 0.0
+    assert blend.report("ultranest", "slice_20", tmp_path)["offset"] is None
+    assert stepping.parent.name == "slice_20"
