@@ -23,6 +23,13 @@ from searches._runner import SAMPLERS, run_search  # noqa: E402
 
 #: Settings tried here and on no scored wave: sampler -> settings name -> constructor kwargs.
 TRIAL_SETTINGS = {
+    "dynesty_static": {
+        # 30 walks is dynesty's own rule (20 + the number of parameters); PyAutoFit passes 5.
+        "nlive_200_walks_30": {"nlive": 200, "walks": 30},
+        "nlive_200_walks_60": {"nlive": 200, "walks": 60},
+        "nlive_400_walks_30": {"nlive": 400, "walks": 30},
+        "nlive_200_rslice_13": {"nlive": 200, "sample": "rslice", "slices": 13},
+    },
     "nss": {
         "n_live_800_mcmc_steps_50": {"n_live": 800, "num_mcmc_steps": 50},
         "n_live_200_mcmc_steps_200": {"n_live": 200, "num_mcmc_steps": 200},
