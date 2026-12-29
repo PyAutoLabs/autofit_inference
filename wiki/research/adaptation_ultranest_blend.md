@@ -49,3 +49,13 @@ points: 50 of 50 accepted, median 19 thousand).
 
 **Limits.** One realisation, one setting, one peak. Six passes out of six would still allow a true success rate as low as
 61 % (Wilson 95 % interval). Wall times are from a busy shared machine and are not evidence.
+
+## Follow-up, not deciding (committed 2026-12-29 before it ran)
+
+Written after seeds 200 to 204 gave 3 rejections, which already makes the outcome no. Every ln Z was low or right, and
+none was clearly high. UltraNest's own check found that only 46 to 47 % of the walks went far enough. It asks for more than half, and
+otherwise advises doubling the steps.
+
+So the same setting is run with 40 steps (`slice_40`) on seeds 300 and 301, as far as the clock allows, none starting after
+17:20 UTC. The ln 6 is taken from the 20-step check. One or two seeds cannot show that 40 steps are reliable. They can only
+show whether it is worth a card.
