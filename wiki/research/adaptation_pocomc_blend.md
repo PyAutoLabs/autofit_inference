@@ -90,4 +90,8 @@ seeds until one passes. The seeds are still run, because the card asks for all 1
 **Time.** Seed 203 took 14 minutes on the busy machine, not 9. This shift cuts every command at 15 minutes. A seed cut
 that way is the shift's limit and not a pocoMC failure, so it is open and has no row. Written while seed 204 was running.
 
+**Stopped early (2026-12-29, 15:46 UTC, while seed 204 was running).** The ln 6 check failed, so by the committed rule the
+outcome can only be unclear or no. Seed 204 is the last one run, and the time goes to
+UltraNest. Seeds 205 to 209 are not reached: they are open, not rejected.
+
 Rows: [2026-12-28_blend](../../results/sampler_trials/2026-12-28_blend).
