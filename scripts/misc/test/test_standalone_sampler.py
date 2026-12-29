@@ -116,3 +116,12 @@ def test_each_blend_setting_has_its_own_offset(tmp_path):
     assert blend.report("ultranest", "default", tmp_path)["offset"] == 0.0
     assert blend.report("ultranest", "slice_20", tmp_path)["offset"] is None
     assert stepping.parent.name == "slice_20"
+
+
+def test_the_smaller_ultranest_card_has_its_own_rule(tmp_path):
+    rule = blend.CARD_RULES["ultranest", "slice_20"]
+    limits = {k: rule[k] for k in ("yes", "no")}
+    found = [blend.outcome(*n, **limits) for n in ((6, 0), (5, 0), (5, 1), (3, 3))]
+    assert found == ["yes", "unclear", "unclear", "no"]
+    assert blend.report("ultranest", "slice_20", tmp_path)["seeds"] == list(range(200, 206))
+    assert len(blend.report("pocomc", "default", tmp_path)["seeds"]) == 10

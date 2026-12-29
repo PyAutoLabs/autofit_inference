@@ -39,6 +39,9 @@ from trials import standalone_sampler as known  # noqa: E402
 DATASET = "gaussian_x3_blend"
 DATA_SEED = 1
 SEEDS = tuple(range(200, 210))
+#: The rule of a card that does not use the 10 seeds above: its seeds, the accepted seeds a
+#: yes needs, and the rejected seeds that make a no.
+CARD_RULES = {("ultranest", "slice_20"): {"seeds": tuple(range(200, 206)), "yes": 6, "no": 3}}
 PPC_DRAWS = 500
 #: The likelihood of a point that breaks the centre order. pocoMC documents ``-inf`` for a
 #: forbidden point; UltraNest refuses it, so it gets PyAutoFit's own very low number.
@@ -106,11 +109,14 @@ class Blend:
         return np.where(self.allowed(theta), values, self.forbidden) if self.ordered else values
 
 
-def run_ultranest(target: Blend, seed: int, slice_steps: int = 0, **settings) -> dict:
+def run_ultranest(
+    target: Blend, seed: int, slice_steps: int = 0, walkers: int = 1, **settings
+) -> dict:
     """``slice_steps`` above 0 replaces region sampling by UltraNest's slice step sampler, with
-    that many steps per new point and the direction its documentation recommends."""
+    that many steps per new point and the direction its documentation recommends. More than one
+    walker selects its vectorised form, which moves that many points in one likelihood call."""
     import ultranest
-    from ultranest import stepsampler
+    from ultranest import popstepsampler, stepsampler
 
     np.random.seed(seed)
     sampler = ultranest.ReactiveNestedSampler(
@@ -119,14 +125,23 @@ def run_ultranest(target: Blend, seed: int, slice_steps: int = 0, **settings) ->
         lambda cube: from_flat(FLAT_LOWER + cube * (FLAT_UPPER - FLAT_LOWER)),
         vectorized=True,
     )
-    if slice_steps:
+    if slice_steps and walkers > 1:
+        sampler.stepsampler = popstepsampler.PopulationSliceSampler(
+            popsize=walkers,
+            nsteps=slice_steps,
+            generate_direction=popstepsampler.generate_mixture_random_direction,
+        )
+    elif slice_steps:
         sampler.stepsampler = stepsampler.SliceSampler(
             nsteps=slice_steps,
             generate_direction=stepsampler.generate_mixture_random_direction,
         )
     result = sampler.run(show_status=False, viz_callback=False, **settings)
     weighted = result["weighted_samples"]
+    # The package's own check that the walks were long enough: it asks for more than half.
+    walks = {"far_enough": float(sampler.stepsampler.far_enough_fraction)} if slice_steps else {}
     return {
+        **walks,
         "log_evidence": float(result["logz"]),
         "log_evidence_error": float(result["logzerr"]),
         "evaluations_reported": int(result["ncall"]),
@@ -171,6 +186,7 @@ SETTINGS = {
         "default": {},
         # 2, 4 and 8 steps per parameter.
         **{f"slice_{n}": {"slice_steps": n} for n in (20, 40, 80)},
+        **{f"slice_{n}_walkers_100": {"slice_steps": n, "walkers": 100} for n in (20, 40, 80)},
     },
     "pocomc": {"default": {}},
 }
@@ -292,12 +308,14 @@ def judge(row: dict | None, offset: dict) -> dict:
     }
 
 
-def outcome(accepted: int, rejected: int) -> str:
-    """The card's rule for 10 seeds, of which some may still be open."""
-    return "yes" if accepted >= 9 else "no" if rejected >= 5 else "unclear"
+def outcome(accepted: int, rejected: int, yes: int = 9, no: int = 5) -> str:
+    """The card's rule, by default for 10 seeds. Some of them may still be open."""
+    return "yes" if accepted >= yes else "no" if rejected >= no else "unclear"
 
 
-def report(sampler: str, settings: str, root: Path, seeds=SEEDS) -> dict:
+def report(sampler: str, settings: str, root: Path) -> dict:
+    rule = CARD_RULES.get((sampler, settings), {"seeds": SEEDS, "yes": 9, "no": 5})
+    seeds = rule["seeds"]
     unmeasured = {"offset": None, "validated": False}  # then ln Z is not judged
     offset = protocol.load_json(offset_path(root, sampler, settings)) or unmeasured
     attempts = {
@@ -319,7 +337,7 @@ def report(sampler: str, settings: str, root: Path, seeds=SEEDS) -> dict:
         "accepted": accepted,
         "rejected": rejected,
         # Seeds that are open or not judged leave the outcome unclear.
-        "outcome": outcome(accepted, rejected),
+        "outcome": outcome(accepted, rejected, rule["yes"], rule["no"]),
         "wilson_95": protocol.wilson_interval(accepted, accepted + rejected),
         "log_z_error_mean": statistics.mean(errors) if errors else None,
         "log_z_error_sd": statistics.stdev(errors) if len(errors) > 1 else None,
