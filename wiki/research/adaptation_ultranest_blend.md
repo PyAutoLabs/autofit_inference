@@ -5,6 +5,9 @@ Suggestion `sampler-ultranest-blend`, Adaptation shift 2026-12-29. UltraNest was
 after 10 minutes, and the package itself advised a step sampler. A step sampler finds each new point by a short walk from
 an old one, instead of drawing from a region around all of them.
 
+**Answer: no, not with 20 steps.** 3 of 6 seeds were rejected, all because ln Z was too low. The parameters were right
+every time. Two extra runs with 40 steps look better, but two runs settle nothing.
+
 ## Plan (committed before the deciding runs)
 
 **Has it been answered already?** No. The [pocoMC note](adaptation_pocomc_blend.md) has one unfinished UltraNest pilot.
@@ -59,3 +62,43 @@ otherwise advises doubling the steps.
 So the same setting is run with 40 steps (`slice_40`) on seeds 300 and 301, as far as the clock allows, none starting after
 17:20 UTC. The ln 6 is taken from the 20-step check. One or two seeds cannot show that 40 steps are reliable. They can only
 show whether it is worth a card.
+
+## Result: no
+
+The ln 6 check passed: a difference of -1.82 nat, against -1.79 expected. All 6 seeds ran, and 3 were rejected. The rule
+says no from 3 rejections.
+
+| Seed | Steps | Judge | ln Z error | Claimed error | Walks that went far enough | Likelihood evaluations |
+|---|---:|---|---:|---:|---:|---:|
+| 200 | 20 | rejected | -1.06 nat | 0.68 nat | 47 % | 2.09 million |
+| 201 | 20 | accepted | -0.80 nat | 0.49 nat | 46 % | 2.13 million |
+| 202 | 20 | rejected | -1.86 nat | 0.69 nat | 46 % | 2.18 million |
+| 203 | 20 | rejected | -2.65 nat | 0.43 nat | 46 % | 2.20 million |
+| 204 | 20 | accepted | +0.05 nat | 0.57 nat | 47 % | 2.09 million |
+| 205 | 20 | accepted | -0.89 nat | 0.52 nat | 45 % | 2.15 million |
+| 300 | 40 | not judged | -0.39 nat | 0.67 nat | 58 % | 4.19 million |
+| 301 | 40 | not judged | +0.31 nat | 0.68 nat | 58 % | 4.09 million |
+
+- **Only ln Z fails.** With 20 steps the mean error is -1.20 nat and the scatter 0.94 nat. Seed 203 is off by 6 times its
+  claimed error. UltraNest's other built-in test, on insertion order, passed on every seed, so it gave no warning.
+- **The parameters are right.** On all 6 seeds the medians are within 0.05 reference sigma, the widths within 5 %, and the
+  one peak is found.
+- **It is very expensive.** The median is 2.1 million likelihood evaluations. Nautilus with 100 live points was accepted on
+  50 of 50 seeds of this realisation with a median of 19 thousand, about 110 times fewer.
+- **Walks that are too short are the likely cause, but this is not shown.** The package asks for more than half of the walks
+  to go far enough. 20 steps fell just short, 40 steps passed, and both 40-step runs are within 0.4 nat. That cost twice as much.
+
+**How it ran.** 16:29 to 17:15 UTC. No run failed and none was cut. The two 40-step runs were planned after 5 seeds were in.
+
+**Not tested.** Whether 40 or more steps are reliable. More live points, other directions, other realisations, the
+separated Gaussians, or use through PyAutoFit. The ln 6 check never took a step, because the near-constant likelihood stops
+at once. So it checks how the forbidden volume is counted, and not the walks.
+
+**The vectorised form.** Its two pilots were 0.8 and 1.0 nat too high and used 3 to 9 times the evaluations. That is two
+seeds, and the cause was not looked for.
+
+Rows: [2026-12-29_blend](../../results/sampler_trials/2026-12-29_blend). To repeat one seed:
+
+```bash
+python scripts/misc/trials/standalone_blend.py run ultranest 200 --settings slice_20 --results-root <a new folder>
+```

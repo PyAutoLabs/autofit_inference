@@ -139,7 +139,10 @@ def run_ultranest(
     result = sampler.run(show_status=False, viz_callback=False, **settings)
     weighted = result["weighted_samples"]
     # The package's own check that the walks were long enough: it asks for more than half.
-    walks = {"far_enough": float(sampler.stepsampler.far_enough_fraction)} if slice_steps else {}
+    walks = {}
+    if slice_steps:
+        fraction = float(sampler.stepsampler.far_enough_fraction)  # NaN if it took no step
+        walks["far_enough"] = fraction if math.isfinite(fraction) else None
     return {
         **walks,
         "log_evidence": float(result["logz"]),
