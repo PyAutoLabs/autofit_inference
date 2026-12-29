@@ -56,3 +56,54 @@ the same realisation. Nautilus with 100 live points passed 50 of 50 there with a
 
 **Limits.** One problem with 10 parameters, one realisation. The two changed values are not separated in the deciding
 runs. The machine is shared, so wall times are rough.
+
+## Result: yes, it is better, but it is still not reliable
+
+With 400 live points and 30 steps, 10 of 15 seeds were accepted, against 3 of 15 with the wave-2 setting. The gain is 7,
+and the rule asked for 5. But 67 % is below the 80 % set above, so it does not count as reliable.
+
+| | 200 live points, 5 steps | 400 live points, 30 steps |
+|---|---:|---:|
+| Accepted | 3 of 15 | 10 of 15 |
+| Wilson 95 % interval | 7 to 45 % | 42 to 85 % |
+| Kept the posterior | 12 of 15 | 15 of 15 |
+| Mean ln Z error, runs that kept the posterior | -3.25 nat | +0.11 nat |
+| ln Z scatter (standard deviation), same runs | 4.9 nat | 1.06 nat |
+| Largest ln Z error, same runs | 12.5 nat | 2.2 nat |
+| Likelihood evaluations, median | 64 thousand | 705 thousand |
+| Whole fit, median | 25 s | 190 s |
+
+- **The bias is gone, the noise is not.** All five rejections of the new setting were on ln Z alone, three too high and
+  two too low. The scatter of 1.06 nat is two to three times what counting noise should give for 400 live points
+  (about 0.4 nat). So the points are probably still not independent after 30 steps. That was not tested.
+- **The pilot was too hopeful.** It passed 4 of 4 with an error of 0.56 nat. The plan expected about 85 %.
+- **The pairs.** Nine seeds passed only with the new setting and two only with the old one. An exact paired test gives
+  p = 0.07, so this is good evidence and not proof.
+- **Time ran out at 15 of the 20 seeds.** The plan allowed that, and the stop was set by the clock at a seed boundary.
+  But the missing five could have changed the answer: in the worst case the gain would have been 2.
+
+**Nautilus is the better choice here.** Committed wave-2 rows, same realisation, 50 seeds each:
+
+| Search | Accepted | Evaluations, median |
+|---|---:|---:|
+| Nautilus, 100 live points | 50 of 50 | 19 thousand |
+| Nautilus, 200 live points | 50 of 50 | 30 thousand |
+| DynestyStatic, 400 live points, 30 steps | 10 of 15 | 705 thousand |
+
+The new setting needs 37 times the evaluations of Nautilus with 100 live points and still fails a third of the time.
+Nautilus took 253 s per fit on RAL. That cannot be compared with 190 s here, because the machines differ. Its own work
+dominates on this very cheap likelihood; on an expensive one the evaluations would.
+
+**What this means for PyAutoFit.** The default of 5 steps is well below dynesty's own rule, and the PyAutoFit search
+cookbook shows 25. Changing the default is a separate decision: `walks` is part of the search identifier, so existing
+Dynesty fits would no longer resume into their folders. Nothing was changed. If only the posterior matters, the new
+setting kept it on 15 of 15 seeds against 12 of 15.
+
+**How it ran.** 15:55 to 17:13 UTC on a busy shared machine, plots off. Wall times are not reference speeds.
+
+**Not covered.** How much comes from the steps and how much from the live points: the deciding runs changed both. More
+than 30 steps with 400 live points. Other realisations or problems. DynestyDynamic was not run. Its 250 wave-2 rows
+look alike: all 191 rejections missed ln Z, and it uses the same 5 steps. PyAutoFit exposes no stopping flag, so every
+row is `not_assessed` for convergence.
+
+Rows and summary: [2026-12-29_dynesty_static](../../results/settings_trials/2026-12-29_dynesty_static).
