@@ -73,4 +73,18 @@ The `log_evidence_smc` number in these three rows is an intermediate value insid
 (seed 900) it had not finished after 10 minutes, and it was stopped. The package warned that drawing from its region had
 become inefficient and advised a step sampler. That is the setting to try first.
 
+## 2026-12-29: the ln 6 measurement failed
+
+Committed before seeds 203 to 209 were finished. The rule above is not changed.
+
+The measurement ran once, to the end, as planned (seed 0, 6 minutes). It gave a difference of +0.55 nat. The two values
+the committed window allows are 0 and -1.79 nat, each to within 0.1. So it matches neither, and it is not validated.
+
+The run with the centre order claims an error of 1.58 nat on its own ln Z. The run without it claims 0.02 nat and is right.
+So this is a noisy answer, not a different way of counting.
+
+**What this means under the rule.** The plan says that ln Z then cannot be judged and the outcome is unclear. That holds
+whatever seeds 203 to 209 give, unless 5 seeds are rejected for another reason. The measurement is not repeated with other
+seeds until one passes. The seeds are still run, because the card asks for all 10 and they show how pocoMC behaves.
+
 Rows: [2026-12-28_blend](../../results/sampler_trials/2026-12-28_blend).
