@@ -87,4 +87,7 @@ So this is a noisy answer, not a different way of counting.
 whatever seeds 203 to 209 give, unless 5 seeds are rejected for another reason. The measurement is not repeated with other
 seeds until one passes. The seeds are still run, because the card asks for all 10 and they show how pocoMC behaves.
 
+**Time.** Seed 203 took 14 minutes on the busy machine, not 9. This shift cuts every command at 15 minutes. A seed cut
+that way is the shift's limit and not a pocoMC failure, so it is open and has no row. Written while seed 204 was running.
+
 Rows: [2026-12-28_blend](../../results/sampler_trials/2026-12-28_blend).
