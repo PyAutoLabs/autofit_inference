@@ -28,8 +28,7 @@ close to the live point it started from, so the live points are not independent.
 | 200 live points, 13 random slices | 900 | +1.20 | 830,000 |
 | 400 live points, 30 steps | 900 to 903 | -0.19, +0.34, +0.83, -0.63 | 706,000 |
 
-All ten kept the posterior. Runs were dropped once a setting could no longer reach 0.6 nat over four seeds. For 60 steps
-that left out only seed 903, where it would have needed an error below 0.2 nat. The chosen setting is 400 live points and
+All ten kept the posterior. Runs were dropped once a setting could no longer reach 0.6 nat over four seeds. The chosen setting is 400 live points and
 30 steps (0.56 nat). Four seeds are few, and one that passed by luck would look the same. Seed 890 timed the scripts.
 Another worker deleted files in the same scratch folder during the pilot. Every row used here was checked: complete,
 not resumed, and with a normal number of evaluations.
