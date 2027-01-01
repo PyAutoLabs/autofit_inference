@@ -1,13 +1,14 @@
-"""Run one ``gaussian_x3_blend`` cell at a settings entry that is not on the wave-2 menu.
+"""Run one ``gaussian_x3`` cell at a settings entry that is not on the wave-2 menu.
 
     python scripts/misc/trials/settings_trial.py nss n_live_800_mcmc_steps_50 100 --results-root results/settings_trials/<name>
 
 The harness runner does all the work, with its committed judge (``gaussian_x3@2``) and
-references. This script only adds the named settings to the registry of its own process, so
-the wave-2 menu, its manifest and its submits are unchanged. Every row goes through
-``--release-check``: it must be written outside ``results/searches/`` and is stamped
-``release_check: true``, so a scored wave, the catalogue and the summary all skip it.
+references. This script only adds the named settings to the registry and the wave-2 menu of
+its own process, so the committed menu, its manifest and its submits are unchanged. Every row
+goes through ``--release-check``: it must be written outside ``results/searches/`` and is
+stamped ``release_check: true``, so a scored wave, the catalogue and the summary all skip it.
 
+The dataset is ``gaussian_x3_blend`` unless ``--dataset`` names the other one.
 ``paired_trial.py`` calls this script for the old and the new setting on the same seeds.
 """
 
@@ -21,7 +22,7 @@ sys.path.insert(0, str(_ROOT / "scripts" / "misc"))
 from searches import _wave2 as wave2  # noqa: E402
 from searches._runner import SAMPLERS, run_search  # noqa: E402
 
-#: Settings tried here and on no scored wave: sampler -> settings name -> constructor kwargs.
+#: Settings tried here and not in the registry: sampler -> settings name -> constructor kwargs.
 TRIAL_SETTINGS = {
     "dynesty_static": {
         # 30 walks is dynesty's own rule (20 + the number of parameters); PyAutoFit passes 5.
@@ -31,7 +32,6 @@ TRIAL_SETTINGS = {
         "nlive_200_rslice_13": {"nlive": 200, "sample": "rslice", "slices": 13},
     },
     "nss": {
-        "n_live_800_mcmc_steps_50": {"n_live": 800, "num_mcmc_steps": 50},
         "n_live_200_mcmc_steps_200": {"n_live": 200, "num_mcmc_steps": 200},
     },
     "blackjax_nuts": {
@@ -59,14 +59,14 @@ UNDEFER = {"blackjax_nuts_warm"}
 
 def register(sampler: str, settings_name: str) -> None:
     """Allow ``settings_name`` for ``sampler`` in this process. A committed entry is left as
-    it is, so the old setting of a paired trial is the wave-2 one by construction."""
+    it is, so the old setting of a paired trial is the wave-2 one by construction; one which
+    is not on the wave-2 menu is only added to this process's copy of the menu."""
     if sampler in UNDEFER:
         wave2.DEFERRED.pop(("gaussian_x3_blend", sampler), None)
     spec = SAMPLERS[sampler]
-    if settings_name in spec.settings:
-        return
-    spec.settings[settings_name] = TRIAL_SETTINGS[sampler][settings_name]
-    if sampler in wave2.SETTINGS:
+    if settings_name not in spec.settings:
+        spec.settings[settings_name] = TRIAL_SETTINGS[sampler][settings_name]
+    if settings_name not in wave2.SETTINGS.get(sampler, (settings_name,)):
         wave2.SETTINGS[sampler] = (*wave2.SETTINGS[sampler], settings_name)
 
 
@@ -75,6 +75,7 @@ def main(argv=None) -> int:
     parser.add_argument("sampler", choices=sorted({*TRIAL_SETTINGS, *UNDEFER}))
     parser.add_argument("settings")
     parser.add_argument("seed", type=int)
+    parser.add_argument("--dataset", choices=wave2.DATASETS, default="gaussian_x3_blend")
     parser.add_argument("--data-seed", type=int, default=1)
     parser.add_argument("--results-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=None)
@@ -90,7 +91,7 @@ def main(argv=None) -> int:
         command += ["--output-dir", str(args.output_dir)]
     return run_search(
         sampler=args.sampler,
-        dataset_class="gaussian_x3_blend",
+        dataset_class=args.dataset,
         model_type="gaussian_x3",
         argv=command,
     )
