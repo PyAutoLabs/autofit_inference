@@ -177,7 +177,7 @@ SAMPLERS: dict[str, SamplerSpec] = {
             # The next scored wave's entry (the human's decision of 2026-12-27): accepted on
             # 19 of 20 blend seeds against 13 of 20 at 200 live points, for 4.6 times the
             # evaluations (wiki/research/adaptation_nss_settings_blend.md). On no wave's
-            # menu yet; its probe timeout is in wiki/project/state.md, "Next scored wave".
+            # menu yet; wiki/project/state.md, "Decided for the next scored wave", has its timeout.
             "n_live_800_mcmc_steps_50": {"n_live": 800, "num_mcmc_steps": 50},
         },
         default="n_live_200",
