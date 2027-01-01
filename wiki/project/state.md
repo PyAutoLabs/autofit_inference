@@ -75,8 +75,8 @@ Decided by the human on 2026-12-27. No such wave is written yet, so this is what
   both datasets, median 122.9 s, slowest 136.4 s, all 10 runs accepted
   ([rows](../../results/settings_trials/2027-01-01_nss_800_probe)). The probe ran on one core of a
   busy 4-core cloud machine, not on RAL, so its walls are long: sampling took 46 s of the median run.
-  A rough estimate for RAL is 90 s a run (its 27 s median at 200 live points times the 3.3 measured
-  between the two settings on a quieter machine), so 1229 s should be enough there.
+  A rough estimate for RAL is 90 s a run (its 27 s probe median at 200 live points times the 3.3
+  measured between the two settings on a quieter machine), so 1229 s should be enough there.
 - **Before the first row.** The wave needs its own protocol version, and its cells are probe-first
   again: five RAL runs at the wave's own PyAutoFit pin, then the rule.
 - **Open: `correlated_nd@2`.** That wave (B5c-2b) is frozen with NSS at 200 live points and not
