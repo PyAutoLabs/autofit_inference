@@ -79,9 +79,9 @@ Decided by the human on 2026-12-27. No such wave is written yet, so this is what
   measured between the two settings on a quieter machine), so 1229 s should be enough there.
 - **Before the first row.** The wave needs its own protocol version, and its cells are probe-first
   again: five RAL runs at the wave's own PyAutoFit pin, then the rule.
-- **Open: `correlated_nd@2`.** That wave (B5c-2b) is frozen with NSS at 200 live points and not
-  submitted. Its manifest shares wave 2's menu. Moving it to 800 would need an amendment of its
-  protocol and a new pilot of the NSS cells. 800 was only tested on 10 parameters.
+- **`correlated_nd@2` stays at 200.** Decided by the human on 2027-01-02. That wave (B5c-2b) is frozen
+  with NSS at 200 live points and not submitted. Its manifest shares wave 2's menu. 800 would need an
+  amendment of its protocol and a new pilot of the NSS cells, and was only tested on 10 parameters.
 
 ## Before: a second family, `correlated_nd`, pre-registered; its pilot on RAL (B5c)
 
