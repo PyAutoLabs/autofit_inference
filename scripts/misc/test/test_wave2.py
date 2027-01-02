@@ -7,6 +7,7 @@ import re
 
 import plan_wave2
 import pytest
+from searches import _correlated_nd as cnd
 from searches import _pilot as pilot
 from searches import _protocol as protocol
 from searches import _runner as runner
@@ -221,6 +222,13 @@ def test_menu_shape_and_statuses():
     nss = [c for c in cells if c.sampler == "nss"]
     assert {c.settings for c in nss} == {"n_live_200_mcmc_steps_50"}
     assert runner.SAMPLERS["nss"].settings["n_live_200_mcmc_steps_50"]["num_mcmc_steps"] >= 50
+    # The next wave's entry is registered, and on no menu that has run or been frozen.
+    assert runner.SAMPLERS["nss"].settings["n_live_800_mcmc_steps_50"] == {
+        "n_live": 800,
+        "num_mcmc_steps": 50,
+    }
+    for manifest in (wave2, pilot, cnd):
+        assert not any(c.settings == "n_live_800_mcmc_steps_50" for c in manifest.cells())
 
 
 def test_the_pilot_manifest_is_unchanged_by_wave2():

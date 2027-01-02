@@ -62,6 +62,27 @@ pilot medians) and the probe for the 8 probe-first cells. It then submits on RAL
 `--partition=ral` from a private pinned copy, with the memory requests above. No scored run
 exists yet.
 
+## Decided for the next scored wave: NSS runs with 800 live points
+
+Decided by the human on 2026-12-27. No such wave is written yet, so this is what it must carry:
+
+- **Setting.** NSS runs `n_live_800_mcmc_steps_50` (registered in `scripts/misc/searches/_runner.py`),
+  not wave 2's `n_live_200_mcmc_steps_50`. It was accepted on 19 of 20 blend seeds against 13 of 20,
+  for 4.6 times the likelihood evaluations
+  ([evidence](../research/adaptation_nss_settings_blend.md)). Wave 2's menu and rows stay as they are.
+- **Timeout: 1229 s**, until a probe on RAL replaces it. It is the `@2` rule,
+  `max(600 s, 10 × the median attempt wall)`, over the probe of 2027-01-01: realisation 1, seeds 0–4,
+  both datasets, median 122.9 s, slowest 136.4 s, all 10 runs accepted
+  ([rows](../../results/settings_trials/2027-01-01_nss_800_probe)). The probe ran on one core of a
+  busy 4-core cloud machine, not on RAL, so its walls are long: sampling took 46 s of the median run.
+  A rough estimate for RAL is 90 s a run (its 27 s probe median at 200 live points times the 3.3
+  measured between the two settings on a quieter machine), so 1229 s should be enough there.
+- **Before the first row.** The wave needs its own protocol version, and its cells are probe-first
+  again: five RAL runs at the wave's own PyAutoFit pin, then the rule.
+- **Open: `correlated_nd@2`.** That wave (B5c-2b) is frozen with NSS at 200 live points and not
+  submitted. Its manifest shares wave 2's menu. Moving it to 800 would need an amendment of its
+  protocol and a new pilot of the NSS cells. 800 was only tested on 10 parameters.
+
 ## Before: a second family, `correlated_nd`, pre-registered; its pilot on RAL (B5c)
 
 **Protocol first (B5c, 2026-10-15, autofit_inference#14).** `correlated_nd@1`

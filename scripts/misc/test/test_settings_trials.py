@@ -52,6 +52,18 @@ def test_register_never_changes_a_committed_setting():
     assert not committed & trials
 
 
+def test_register_runs_a_committed_setting_which_is_on_no_menu(monkeypatch):
+    """The next wave's NSS entry is committed but not on the wave-2 menu, so its timeout
+    probe runs through ``settings_trial.py``, which opens this process's menu alone."""
+    monkeypatch.setattr(wave2, "SETTINGS", dict(wave2.SETTINGS))
+    settings_trial.register("nss", "n_live_800_mcmc_steps_50")
+    assert wave2.SETTINGS["nss"] == ("n_live_200_mcmc_steps_50", "n_live_800_mcmc_steps_50")
+    assert SAMPLERS["nss"].settings["n_live_800_mcmc_steps_50"]["n_live"] == 800
+    # A search without a menu of its own runs every registered entry: nothing to open.
+    settings_trial.register("dynesty_static", "nlive_200")
+    assert "dynesty_static" not in wave2.SETTINGS
+
+
 def test_trial_rows_stay_out_of_scored_results(tmp_path):
     paths = sorted(TRIALS.rglob("search_seed*.json"))
     assert paths

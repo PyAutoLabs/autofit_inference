@@ -174,13 +174,20 @@ SAMPLERS: dict[str, SamplerSpec] = {
             # by ~27 nat on seed 2; at 50, seeds 0–2 recovered every centre with ln Z
             # inside the reference spread (searches/_wave2.py SETTINGS).
             "n_live_200_mcmc_steps_50": {"n_live": 200, "num_mcmc_steps": 50},
+            # The next scored wave's entry (the human's decision of 2026-12-27): accepted on
+            # 19 of 20 blend seeds against 13 of 20 at 200 live points, for 4.6 times the
+            # evaluations (wiki/research/adaptation_nss_settings_blend.md). On no wave's
+            # menu yet; wiki/project/state.md, "Decided for the next scored wave", has a
+            # provisional timeout, to be replaced by a probe on RAL.
+            "n_live_800_mcmc_steps_50": {"n_live": 800, "num_mcmc_steps": 50},
         },
         default="n_live_200",
         seed_kwarg="seed",
         jax_native=True,
         numpy_supported=False,
         note="NSS was deferred in the wave-1 pilot until phase A3b (NSS onto Fitness, "
-        "merged); wave 2 runs its n_live_200_mcmc_steps_50 entry",
+        "merged); wave 2 runs its n_live_200_mcmc_steps_50 entry, and the next wave is to run "
+        "n_live_800_mcmc_steps_50",
     ),
     "emcee": SamplerSpec(
         cls="Emcee",
